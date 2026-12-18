@@ -24,10 +24,10 @@ jobs:
         with:
           persist-credentials: false
       - name: Install Rust
-        run: rustup toolchain install 1.98.0 --profile minimal
+        run: rustup toolchain install 1.98.1 --profile minimal
       - name: Install cargo-audit
         working-directory: ${{ runner.temp }}
-        run: cargo +1.98.0 install cargo-audit --version 0.23.0 --locked
+        run: cargo +1.98.1 install cargo-audit --version 0.23.0 --locked
       - name: Audit locked dependencies
         working-directory: ${{ runner.temp }}
-        run: cargo +1.98.0 audit --file "$GITHUB_WORKSPACE/Cargo.lock" --deny warnings
+        run: cargo +1.98.1 audit --file "$GITHUB_WORKSPACE/Cargo.lock" --deny warnings
