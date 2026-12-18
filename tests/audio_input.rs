@@ -99,6 +99,25 @@ fn twelve_khz_bypass_is_sample_exact_and_reads_are_capped() {
 }
 
 #[test]
+fn large_reads_respect_source_byte_and_resampled_output_limits() {
+    // One second of output plus a single frame, even for an unbounded request.
+    let source = float_wav(24_000, &vec![0.0; 24_002]);
+    let wav = WavReader::new(Cursor::new(source)).unwrap();
+    let mut resampled = ConvertedWav::new(wav, Channel::Left).unwrap();
+    assert_eq!(resampled.read_samples(usize::MAX).unwrap().len(), 12_000);
+    assert_eq!(resampled.read_samples(usize::MAX).unwrap().len(), 1);
+    assert!(resampled.read_samples(usize::MAX).unwrap().is_empty());
+
+    // Stereo f32 frames use eight bytes each, so a 24,000-byte read fits 3,000.
+    let source = float_wav_channels(12_000, 2, &vec![0.0; 6_002]);
+    let wav = WavReader::new(Cursor::new(source)).unwrap();
+    let mut stereo = ConvertedWav::new(wav, Channel::Mix).unwrap();
+    assert_eq!(stereo.read_samples(usize::MAX).unwrap().len(), 3_000);
+    assert_eq!(stereo.read_samples(usize::MAX).unwrap().len(), 1);
+    assert!(stereo.read_samples(usize::MAX).unwrap().is_empty());
+}
+
+#[test]
 fn noninteger_ratio_has_exact_floor_duration_and_is_chunk_invariant() {
     let source = signal(44100, 44101, 1000.0, 0.5);
     let bytes = float_wav(44100, &source);
