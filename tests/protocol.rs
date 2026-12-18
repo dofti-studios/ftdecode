@@ -34,7 +34,11 @@ fn fragmented_and_coalesced_frames() {
 #[test]
 fn reject_lengths_before_reading_payload() {
     for length in [0u32, 8193, u32::MAX] {
-        assert!(read_frame(&mut Cursor::new(length.to_le_bytes())).is_err());
+        let mut input = Cursor::new(length.to_le_bytes());
+        assert_eq!(
+            read_frame(&mut input).unwrap_err().kind(),
+            io::ErrorKind::InvalidData
+        );
     }
     for header in [
         json!({"type":"audio","payload_bytes":24002}),
@@ -51,6 +55,27 @@ fn reject_lengths_before_reading_payload() {
             io::ErrorKind::InvalidData
         );
     }
+}
+
+#[test]
+fn header_at_byte_limit_is_accepted_and_excessive_nesting_is_rejected() {
+    let mut frame = 8192u32.to_le_bytes().to_vec();
+    frame.extend(br#"{"type":"finish","payload_bytes":0}"#);
+    frame.resize(4 + 8192, b' ');
+    let decoded = read_frame(&mut Cursor::new(frame)).unwrap().unwrap();
+    assert_eq!(decoded.header["type"], "finish");
+
+    let nested = format!(
+        r#"{{"type":"finish","payload_bytes":0,"extra":{}0{}}}"#,
+        "[".repeat(150),
+        "]".repeat(150)
+    );
+    let mut frame = (nested.len() as u32).to_le_bytes().to_vec();
+    frame.extend(nested.as_bytes());
+    assert_eq!(
+        read_frame(&mut Cursor::new(frame)).unwrap_err().kind(),
+        io::ErrorKind::InvalidData
+    );
 }
 
 #[test]

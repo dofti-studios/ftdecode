@@ -11,7 +11,7 @@ from WSJT-X. Receive only; SuperFox is not supported.
 
 ## Build
 
-Requires Rust 1.98 or newer and a native linker (Visual Studio C++ build tools
+Requires Rust 1.98.1 or newer and a native linker (Visual Studio C++ build tools
 on Windows, Xcode Command Line Tools on macOS).
 
 ```sh
